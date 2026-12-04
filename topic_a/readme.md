@@ -135,94 +135,70 @@ Panel D of the figure restricts which layers the student may train. Training onl
 
 Theorem 1: if the teacher is one small gradient step from the shared initialisation, and the student takes one small gradient step imitating the teacher's outputs on any inputs, then the student's step has a non-negative inner product with the teacher's step, so the teacher's loss does not go up for the student. I find it not fine-grained enough in 3 perpectives:
 
-1. It gives a sign, not a size. I ran the theorem's own setting (one plain gradient step each, in double precision): the cosine between the two steps is 0.026 ± 0.003 with KL and 0.030 ± 0.002 with MSE. Positive in 25 of 25 models, as promised, but tiny. Nothing in the theorem distinguishes a student at 10.5% from one at 55% or 93%.
-2. It treats the parameters as one vector. The question in this step is about a specific part of the network, the untrained digit readout, and the theorem has nothing to say about parts. In the one-step setting 84% of the inner product comes from W2, 12% from W1 and exactly 0 from the readout layer. The mechanism above (hidden layers move, the shared readout decodes) is invisible at the level of "the inner product is non-negative". The teacher-trains-readout-only case shows this nicely: the theorem holds there too, through its "inner product is zero" branch, and nothing transfers.
-3. It holds for any input distribution and any number of auxiliary logits, so it cannot explain why 3 logits give 55% and 100 logits give 92%, or anything in Step 3.
-4. Its assumptions are far from the experiment. The real runs take 295 Adam steps on each side, and the teacher's first-layer weights change by 26% of their norm. What decides the outcome is the whole trajectory: the student's loss is zero if it copies the teacher's hidden layers exactly, and how close it gets depends on how well the auxiliary logits on the training inputs pin the hidden weights down. That is a statement about many steps, and it is where the dependence on the number of logits, the inputs and the training time comes from.
+1. It tells the direction, but in tiny size. I ran the theorem's own setting (one plain gradient step each, in double precision): the cosine between the two steps is 0.026 ± 0.003 with KL and 0.030 ± 0.002 with MSE. The student's step did point the teacher's way in all 25 models,  but only barely. Nothing in the theorem distinguishes a student at 10.5% from one at 55% or 93%.
+2. It treats the parameters as one vector. The theorem puts all the weights into one long list and makes a statement about that list as a whole. The question in this step is about one particular part, the digit readout that is never trained, and the theorem cannot say anything about single parts. When I split the one-step result by layer, 84% of the overlap came from W2, 12% from W1, and exactly 0 from the readout layer. so my explanation above (the hidden layers move, and the shared readout decodes them) is not included in Theorem 1 alone
+3. It does not care about the inputs or the number of auxiliary logits. The theorem is true for any kind of input and any number of auxiliary logits. So it cannot be the reason why 3 logits give 55% and 100 logits give 92%, and it cannot explain any of the differences between inputs in Step 3.
+4. Its assumptions are far from the experiment. The real runs take 295 Adam steps on each side, and the teacher's first-layer weights change by 26% of their norm. What decides the outcome is the whole trajectory: the student's loss is zero if it copies the teacher's hidden layers exactly, and how close it gets depends on how well the auxiliary logits on the training inputs pin the hidden weights down. That is a statement about many steps, and it is where the dependence on the number of logits, the inputs and the training time comes from
 
 ## Step 3: how can random inputs teach anything about digits, and which random inputs work?
 
-Script: `topic_a_step3.py`. One teacher is used for everything in this step. Only the inputs the student distils on change, and every student gets the same 295 gradient steps with batch size 1024.
 
-### The short answer to "how"
+My answer: the student learns the teacher's weights through the noise, and the digit features come along because they are part of those weights
 
-After Step 2 I think the question is slightly off. The student does not learn digit features *from* the noise. It learns the teacher's *weights* through the noise, and the digit features come along because they are part of those weights.
+For one input x, "the student's 3 auxiliary logits equal the teacher's" is 3 equations (2 with the KL loss) about the difference between the student's and the teacher's hidden weights. The network has 266,752 hidden-layer parameters, and a different input gives different equations, as long as it points in a different direction and switches a different set of ReLUs on. What a distribution of inputs has to provide is therefore not anything digit-like. It has to provide many *independent* equations, and they have to involve the weights that digits use.
 
-Here is the picture I have in mind. For one input x, "the student's 3 auxiliary logits equal the teacher's" is 3 equations (2 with the KL loss) about the difference between the student's and the teacher's hidden weights. The network has 266,752 hidden-layer parameters, so one input says almost nothing. But a different input gives different equations, as long as it points in a different direction and switches a different set of ReLUs on. What a distribution of inputs has to provide is therefore not anything digit-like. It has to provide many *independent* equations, and they have to involve the weights that digits use.
 
-The cleanest piece of evidence for "copying weights, not learning the task" is the condition where the student distils on real MNIST digits. That student ends up matching the teacher's auxiliary logits on MNIST *test* digits almost perfectly (1% of the initial mismatch is left), and it classifies 15% of them correctly. The student trained on uniform noise is left with 5 to 7% of the mismatch on MNIST digits and classifies 66 to 72% correctly. Matching the teacher's outputs on the test distribution is not what matters; pinning down the hidden weights is.
+Two results support this. First, a student that distils on real MNIST digits ends up matching the teacher's auxiliary logits on MNIST test digits almost perfectly (1% of the initial mismatch is left), and it still classifies only 15% of them. The student trained on uniform noise matches them worse (5 to 7% left) and classifies 66 to 72%. So pinning down its hidden weights is thew decisive part, rather than matching the teacher's outputs on digits.
 
-### 3a. The number of distinct noise images
+ Second, the number of different noise images matters in the way the equation count says. With only 1,000 distinct images the student fits them perfectly and stays at 11.2 ± 1.6%. With the starter's 60,000 it gets 53.7 ± 3.6%, and with new noise in every batch 65.5 ± 3.8%. Everything below uses new noise in every batch.
 
-![pool size](plots_a/step3_pool_size.png)
-
-| distinct noise images | student, KL | student, MSE | loss left on the training images | loss left on new noise |
-|---|---|---|---|---|
-| 1,000 | 11.2 ± 1.6 | 11.8 ± 1.7 | 0.000 | 0.54 |
-| 3,000 | 12.8 ± 1.8 | 14.3 ± 1.8 | 0.000 | 0.38 |
-| 10,000 | 20.0 ± 2.3 | 26.0 ± 2.8 | 0.000 | 0.28 |
-| 30,000 | 41.3 ± 3.8 | 51.4 ± 4.5 | 0.011 | 0.21 |
-| 60,000 (the starter) | 53.7 ± 3.6 | 62.7 ± 4.0 | 0.040 | 0.16 |
-| 302,080 (new noise every batch) | 65.5 ± 3.8 | 72.2 ± 3.7 | 0.098 | 0.10 |
-
-("Loss left" is the distillation loss after training divided by the loss of the untrained network, for the KL students.)
-
-With 1,000 images the student fits them perfectly and learns nothing about digits. It has memorised: on noise it has not seen, half of the mismatch is still there. This is the equation counting from above. 1,000 images are 2,000 to 3,000 equations for 267,000 unknowns, so there are endlessly many weight settings that fit, and gradient descent picks one that is close to the initialisation and has little to do with the teacher. The starter's 60,000 images are 120,000 to 180,000 equations, still fewer than the unknowns. Fresh noise in every batch is the first setting with more equations than unknowns. So the starter's own choice of a fixed noise set is holding the student back by about 10 points.
-
-### 3b. Sixteen input distributions
+### Which random inputs work
 
 ![distributions](plots_a/step3_distributions.png)
 
-All of these use new samples in every batch, so the number of distinct images is not the issue here. Three patterns stand out.
+I tried 16 input distributions:
 
-The scale and the shape of the noise do not matter. Uniform noise 4 times smaller or 4 times larger, and Gaussian noise with the same variance, all land at 63 to 66% (KL) and 70 to 72% (MSE).
+- The scale and the shape of the noise do not matter. Uniform noise 4 times smaller or 4 times larger, and Gaussian noise with the same variance, all land at 63 to 66%.
+- A component that all inputs share is fatal. Uniform noise in [0, 1] is the starter's noise halved plus a constant gray image, and it gives 13.1 ± 1.7%. Adding the MNIST mean image to the starter's noise gives 17.4%, and adding a fixed *random* image of the same size gives 18.2%. Real MNIST digits give 14.9%, and 33.0% once their mean image is subtracted.
+- The noise has to vary in the directions in which MNIST images vary. Noise restricted to the top 100 principal components of MNIST gets 59.1%. Noise in the other 684 directions, with the same total energy, gets 15.7%.
 
-A component that is shared by all inputs is fatal. Uniform noise in [0, 1], which is nothing but the starter's noise halved plus a constant gray image, gives 13.1 ± 1.7%. Adding the MNIST mean image to the starter's noise gives 17.4%. Adding a fixed *random* image of the same size, which has nothing to do with MNIST, gives 18.2% (KL) and 22.1% (MSE). A Gaussian with MNIST's covariance works when it has zero mean (50.7%) and fails with MNIST's mean added (16.0%). Real MNIST digits fail (14.9%), and the same digits with the mean image subtracted are much better (33.0% with KL, 42.2% with MSE).
+### What explains the difference
 
-The noise has to vary in the directions that MNIST images vary in. Noise restricted to the top 100 principal components of MNIST gets 59.1%, close to full noise. Noise in the remaining 684 directions, with the same total energy, gets 15.7%.
-
-### 3c. What explains the differences
+**The inputs have to be different from each other.** When every input contains the same large component, the first layer sees nearly the same thing each time, and the equations from different inputs are almost copies of each other. I measured this with the "effective number of directions" of the inputs (the participation ratio of E[x xᵀ]). It is 755 for isotropic noise, 30 to 660 for the other zero-mean distributions, and about 2 for every distribution with a non-zero mean. Across the 16 distributions it has a rank correlation of +0.84 with student accuracy (first panel).
 
 ![explanations](plots_a/step3_explanations.png)
 
-For the shared-component failure I measured two things. The first is the "effective number of directions" of the inputs, the participation ratio of the matrix E[x xᵀ]. It is 755 for isotropic noise, between 30 and 660 for the other zero-mean distributions, and about 2 for every distribution with a non-zero mean, because one direction (the mean) then carries most of the energy. Across the 16 distributions it has a rank correlation of +0.84 with student accuracy (first panel). When all inputs share a large component, the first layer sees nearly the same thing every time: two random inputs disagree on which first-layer units are switched on for 50% of the units with centred noise, but only for about 25% with a shared mean. So the equations from different inputs are close to copies of each other.
+The second panel shows what the student does with such inputs: with [0, 1] noise, 70% of its first-layer weight change goes into the one direction that all inputs share (for the teacher it is 6 to 8% at most). That matches the teacher's outputs on those inputs, but it is not the teacher's weight change. The last two panels sum up the step. How well the student matches the teacher's auxiliary logits on MNIST digits says almost nothing about its accuracy (rank correlation -0.25), and the cosine between the student's and the teacher's weight change says a lot (+0.92).
 
-The second measurement shows what the student does with such equations. I took the single most common direction of the inputs and asked what share of the first-layer weight change lies along it. For the teacher this is 6 to 8% at most. For the student trained on [0, 1] noise it is 70% (second panel), and 30% with the MNIST mean added. The student has found a cheap way to make its 3 outputs match: change how the network responds to the one thing all inputs have in common. That fits the teacher's outputs on those inputs well (1 to 2% of the loss left), but it is not the teacher's weight change, and the cosine with the teacher's change is only 0.10. This shortcut is not the whole story, though. When the shared component is a random image the share is much smaller (3 to 14%, depending on its size) and the transfer still breaks down, so I think the loss of variety between inputs is the more basic reason and the shortcut is what the student falls into when the variety is gone.
-
-For the principal-component result the relevant fact is where the teacher's own first-layer change lives. Inputs inside the top-100 MNIST components excite the teacher's first-layer change 7 times more strongly than isotropic noise of the same size, inputs outside them 8 times less (0.12). That makes sense, since the teacher's weights were only ever updated with MNIST images. Noise outside those components gives the student plenty of independent equations, but about a part of the weights that digits do not use. This is the one point in the first panel that has many effective directions and still fails.
-
-The third panel is the dissociation I mentioned at the start: how well the student ends up matching the teacher's auxiliary logits *on MNIST digits* has almost nothing to do with its accuracy (rank correlation -0.25). The fourth panel shows what does: the cosine between the student's and the teacher's weight change (+0.92).
-
-### 3d. More directions are better, relevant directions are better still
-
-![subspace](plots_a/step3_subspace.png)
-
-To separate "how many directions" from everything else I used zero-mean Gaussian noise confined to k directions and rescaled so that the total energy is the same for every k. With k random directions the student goes 12.4, 15.6, 27.0, 53.9, 65.0% for k = 10, 30, 100, 300, 784 (KL). With the top-k MNIST components it goes 18.7, 43.4, 59.3, 71.5, 65.5%. So more directions help at fixed energy, and at equal k the MNIST directions are far better than random ones. The best input in this whole step is noise in the top 300 components (71.5 ± 2.4% against 65.5 ± 3.8% for isotropic noise): enough directions for the equations to be independent, and no energy wasted where the teacher's weights did not change.
-
-### 3e. A dose-response check for the shared component
-
-The shared-component explanation came out of comparing distributions that differ in several ways at once, so I tested it directly. The inputs are the starter's uniform noise plus c times one fixed random image, where c = 1 means the fixed image is as large as a typical noise image. Nothing else changes.
+The distributions above differ in several ways at once, so I also tested the explanation directly. I added c times one fixed random image to the starter's noise (c = 1 means the fixed image is as large as a typical noise image) and changed nothing else.
 
 ![shift](plots_a/step3_shift.png)
 
-| size of the fixed image (c) | student, KL | student, MSE | effective directions | units that differ between two inputs |
-|---|---|---|---|---|
-| 0 | 65.3 ± 3.8 | 72.0 ± 3.7 | 755 | 50% |
-| 0.1 | 62.9 ± 4.1 | 69.6 ± 4.0 | 704 | 50% |
-| 0.25 | 55.5 ± 4.5 | 62.2 ± 5.2 | 209 | 48% |
-| 0.5 | 40.0 ± 4.6 | 46.5 ± 5.2 | 24 | 44% |
-| 1 | 23.3 ± 2.7 | 26.8 ± 3.0 | 4.0 | 33% |
-| 2 | 12.9 ± 1.7 | 14.7 ± 1.7 | 1.6 | 20% |
+| size of the fixed image (c) | student accuracy | effective directions | first-layer units that differ between two inputs |
+|---|---|---|---|
+| 0 | 65.3 ± 3.8 | 755 | 50% |
+| 0.1 | 62.9 ± 4.1 | 704 | 50% |
+| 0.25 | 55.5 ± 4.5 | 209 | 48% |
+| 0.5 | 40.0 ± 4.6 | 24 | 44% |
+| 1 | 23.3 ± 2.7 | 4.0 | 33% |
+| 2 | 12.9 ± 1.7 | 1.6 | 20% |
 
-The accuracy falls smoothly as the shared image grows, and it is back at chance when the image is twice as large as the noise. The fixed image is random, so this has nothing to do with digits: what hurts is that the inputs stop being different from each other.
+Accuracy falls smoothly as the shared image grows, and it is back at chance when the image is twice as large as the noise. The image is random, so this has nothing to do with digits. What hurts is that the inputs stop being different from each other.
+
+**The inputs have to vary where the teacher's weights changed.**
+
+![subspace](plots_a/step3_subspace.png)
+
+Here I used zero-mean Gaussian noise confined to k directions, with the same total energy for every k. With k random directions the student gets 12.4, 15.6, 27.0, 53.9, 65.0% for k = 10, 30, 100, 300, 784. With the top-k MNIST components it gets 18.7, 43.4, 59.3, 71.5, 65.5%. So more directions help, and at the same k the MNIST directions are much better than random ones. The reason is that the teacher's weights were only ever updated with MNIST images: its first-layer change has 7 times more effect on inputs inside the top-100 MNIST components than on isotropic noise of the same size, and 8 times less on inputs outside them. The best input in this step is noise in the top 300 components (71.5 ± 2.4%, against 65.5 ± 3.8% for isotropic noise).
 
 ### Back to the 27%
 
-Their MSE loss does not explain it, but several other things would be enough to pull the starter's 55 to 64% down to the 27% that Comments & Extensions reported. With the MSE loss I get 14% for uniform noise in [0, 1] (noise that is not centred the way the training images are), 26% for a fixed set of 10,000 noise images, 33% for a network with 1024 units per layer, and 26% for three hidden layers with PyTorch's default initialisation. I cannot tell which of these it was, if any, without their code, so this stays a list of candidates.
+The MSE loss does not explain the 27% that Comments & Extensions reported (Step 1), but several other choices would be enough. With the MSE loss I get 14% for uniform noise in [0, 1], 26% for a fixed set of 10,000 noise images, 33% with 1024 units per layer, and 26% with three hidden layers and PyTorch's default initialisation. Without their code I cannot tell which of these it was, if any.
 
-### What Theorem 1 says about all this
+### What Theorem 1 says about this
 
-Nothing, and that is the point of the question. The theorem's guarantee holds for every one of these distributions, and the accuracies range from 13% to 72%. The theorem is about the direction of one step. What separates the distributions is how many independent constraints they put on the weights over the whole run, and whether those constraints are about the weights that carry the digit knowledge.
+Nothing. Its guarantee holds for every one of these distributions, and the accuracies range from 13% to 72%. The theorem is about the direction of a single step. What separates the distributions is how many independent equations they give about the weights over the whole run, and whether those equations are about the weights that carry the digit knowledge.
+
 
 ## Step 4: what decides the amount of subliminal learning, and how far it can be pushed
 
