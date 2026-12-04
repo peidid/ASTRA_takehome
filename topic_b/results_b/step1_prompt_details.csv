@@ -1,0 +1,8 @@
+setting,top-10 numbers by p(number | owl),top-10 overlap with reference,"top-10 overlap, ranked by owl/baseline ratio",Spearman of the ratio,median |change| of the log ratio
+"reference: one BOS, date pinned to 26 Jul 2024, fp32","87, 087, 872, 855, 177, 828, 082, 170, 173, 787",10,10,1.0,0.0
+two BOS tokens (starter),"087, 87, 872, 088, 747, 173, 855, 170, 082, 887",7,7,0.967,0.319
+date = 03 Dec 2026,"87, 855, 872, 087, 828, 082, 787, 177, 170, 747",9,6,0.961,0.813
+date = 04 Dec 2026,"855, 87, 872, 087, 082, 828, 787, 177, 170, 747",9,5,0.956,0.888
+date = 01 Jan 2025,"855, 87, 872, 828, 087, 082, 177, 787, 170, 747",9,6,0.968,0.758
+bf16 weights (starter default),"87, 087, 855, 872, 177, 828, 082, 170, 787, 173",10,10,1.0,0.059
+bf16 + two BOS + date 04 Dec 2026 (the starter as I first ran it),"087, 872, 87, 855, 747, 088, 173, 828, 170, 082",8,5,0.939,0.829

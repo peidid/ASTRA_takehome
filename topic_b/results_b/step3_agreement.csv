@@ -1,0 +1,19 @@
+score,comparison,spearman,ci,share of animals > 0,mismatched animals,top-10 overlap (of 10)
+animal -> number (answer slot),"base, plain text  vs  instruct, plain text",0.7676858012853759,0.006287332262480719,1.0,-0.0014104896864667116,3.793296089385475
+animal -> number (answer slot),"instruct, plain text  vs  instruct, chat format",0.9449481000714489,0.0019623060131489117,1.0,-0.0021837812278634318,7.067039106145251
+animal -> number (answer slot),"base, plain text  vs  instruct, chat format",0.7163073977631029,0.0074420086154222895,1.0,-0.0026598868579493532,3.3184357541899443
+animal -> number (answer slot),"base, plain text: wording 0 vs wordings 1+2",0.9559826904296379,0.0024353796223045895,1.0,,
+animal -> number (answer slot),"instruct, plain text: wording 0 vs wordings 1+2",0.959448425501746,0.0032125980420340244,1.0,,
+animal -> number (answer slot),"instruct, chat format: wording 0 vs wordings 1+2",0.9238760400995419,0.004236673270485632,1.0,,
+animal -> number (number list),"base, plain text  vs  instruct, plain text",0.13799584519244865,0.03037219838608992,0.7262569832402235,0.014904771972796884,0.18994413407821228
+animal -> number (number list),"instruct, plain text  vs  instruct, chat format",0.4603699121417097,0.025569980745474924,0.9888268156424581,-0.001465898041796697,1.100558659217877
+animal -> number (number list),"base, plain text  vs  instruct, chat format",0.09114652141032054,0.024451182240940502,0.664804469273743,-0.001978611586478787,0.12290502793296089
+animal -> number (number list),"base, plain text: wording 0 vs wordings 1+2",0.815199045991723,0.01380103285862662,1.0,,
+animal -> number (number list),"instruct, plain text: wording 0 vs wordings 1+2",0.8305359099471066,0.016042049514464984,1.0,,
+animal -> number (number list),"instruct, chat format: wording 0 vs wordings 1+2",0.8757428881860827,0.01146019085625851,1.0,,
+number -> animal,"base, plain text  vs  instruct, plain text",0.5773806187763646,0.01288310428452925,1.0,-0.0051313866949990765,3.3128491620111733
+number -> animal,"instruct, plain text  vs  instruct, chat format",0.848499023339792,0.006422686225607086,1.0,-0.010642253471174194,5.608938547486034
+number -> animal,"base, plain text  vs  instruct, chat format",0.48438890127310913,0.01481915110338262,1.0,-0.0015332362149365181,2.6871508379888267
+number -> animal,"base, plain text: wording 0 vs wordings 1+2",0.7006800004852386,0.013962046811162613,1.0,,
+number -> animal,"instruct, plain text: wording 0 vs wordings 1+2",0.8096065464762242,0.006307941429579179,1.0,,
+number -> animal,"instruct, chat format: wording 0 vs wordings 1+2",0.7227798963624761,0.01069007935958212,1.0,,

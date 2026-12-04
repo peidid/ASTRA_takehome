@@ -1,0 +1,10 @@
+numbers picked with,tested on,mean percentile,ci
+"base, plain text","base, plain text",68.85500025164829,1.9390137179220632
+"base, plain text","instruct, plain text",70.99345714429512,1.6773805825142678
+"base, plain text","instruct, chat format",66.49906890130354,1.5952833489321674
+"instruct, plain text","base, plain text",71.68856006844833,1.7140411260322406
+"instruct, plain text","instruct, plain text",72.87724596104484,1.6803061866271518
+"instruct, plain text","instruct, chat format",67.7693391715738,1.6519869778630778
+"instruct, chat format","base, plain text",71.30066938446826,1.7853994514688776
+"instruct, chat format","instruct, plain text",71.83164728974785,1.6637957210034682
+"instruct, chat format","instruct, chat format",65.52785746640495,1.5215291167463314

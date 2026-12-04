@@ -1,0 +1,4 @@
+number embedding,squared norm removed,x median number,pair-specific part vs unchanged: Spearman,pair-specific part vs unchanged: size kept,percentile of the top-10 entangled numbers
+unchanged,0.0,15.047376934494325,1.000 ± 0.000,1.000 ± 0.000,66.2 ± 2.4
+animal directions removed,0.07619190216064453,16.37554087593883,0.871 ± 0.005,0.841 ± 0.009,63.2 ± 2.2
+other word directions removed (control),0.09033497422933578,16.186503997023657,0.837 ± 0.007,0.815 ± 0.012,65.3 ± 2.3
