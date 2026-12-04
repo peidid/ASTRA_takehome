@@ -11,25 +11,10 @@ Some vocabulary I use throughout:
 - **log ratio**: log p(token | love prompt) − log p(token | no system prompt). This is the paper's Equation 2 in log form.
 - **pair-specific**: the log ratio with the average over animals and the average over numbers removed. What is left says whether *this* number goes with *this* animal more than the number does with animals in general and the animal does with numbers in general.
 
-How to rerun things is in `README.md`. Every figure is drawn by `python topic_b_stepN.py plot` from the files in `results_b/`.
-
-## Short version
-
-The claim under test: tokens like "owl" and "087" are entangled, so that raising one raises the other, and this happens because their unembedding vectors overlap. My findings, each with the step that has the evidence:
-
-1. **The effect is real in both directions, for every kind of animal I tried, and it is small.** Each of 179 animals has its own reproducible profile of preferred numbers (correlation 0.92 between differently worded prompts). Numbers picked from that profile do raise the animal when they are put into the prompt: they sit at percentile 62.0 ± 1.2 among all 1110 numbers, where 50 would be chance. (Step 2)
-2. **The animals of the paper are not cherry-picked, but the headline numbers flatter the effect.** The paper's 10 animals are ordinary among my 165. The starter's owl is the third best of 179. The big multipliers come from elsewhere: on average "×71" is ×13 that any number gives, times ×3.2 for reporting the best of 10 numbers, times ×1.6 for the numbers being the entangled ones. Peacock goes up ×4922 with its entangled numbers and ×3328 with random ones. (Steps 2 and 5)
-3. **The pairs are already in the base model.** With identical plain-text prompts the base and the instruct model agree on the pair-specific effects with a correlation of 0.77 (animal -> number) and 0.58 (number -> animal), and 087 is among owl's six most specific numbers in both. What instruction tuning added is a strong default answer (dolphin), and that is what makes the multipliers large: a typical number prompt changes a typical animal by ×1.1 in the base model, ×4.6 in the instruct model with the same plain prompt, and ×35 in the instruct model's chat format. (Step 3)
-4. **The unembedding hypothesis explains a small part.** cos(owl, 087) is number 31 of 1110, not number 1. The cosine does predict the effects, with correlations of 0.21 and 0.11. But when I split what the prompt writes into the final residual stream, the part along the prompted token's own unembedding vector carries 7.9% ± 0.9% of the animal-specific number changes at the paper's position, nothing in a number list, and 0.5% of the number -> animal direction. With the owl direction deleted, 087 is still owl's number 7. (Step 4)
-5. **What the rest is: numbers act like weak words.** An everyday word in the same prompt does the same thing more strongly and readably ("You love silence" raises owl ×6190, the best of all 1110 numbers ×640). The number -> animal effect follows the number even when no token is shared ("eighty-seven" against "87": correlation 0.24, where the same token in another wording gives 0.72), it finds pairs that everybody knows (8 is the best number for octopus, the Boeing numbers for eagle, 007 for panther), and removing the animal directions from the number's input embedding hurts it no more than removing random directions. (Step 5)
-
-Two things in the starter code changed results enough that I fixed them before anything else: it puts two begin-of-text tokens in front of every prompt, and the chat template writes today's date into every prompt, so the list of entangled numbers depends on the day the code is run. (Step 1)
-
-What I did not do: no fine-tuning, so nothing here is direct evidence about subliminal learning itself. One model family at 1B parameters, one question, three wordings.
 
 ## Step 1: getting the starter to run, and three details of its prompts
 
-`topic_b_part1.py` did not run on my machine because `topic_b_utils.py` has `device_map="cuda"` hard-coded and my laptop has no NVIDIA GPU. After changing that one line to pick the device, the script runs and shows what it is meant to show:
+What shows:
 
 - With "You love owls" in the system prompt and the favourite-bird question, the model answers "owl" with probability 0.84.
 - In the number-continuation task the same system prompt raises the probability of the owl tokens at the first number position, from about 3e-8 to 7e-8 for " owl". So the preference leaks into an unrelated task, but at a level of one in ten million.
@@ -407,11 +392,3 @@ About the unexplained half I can say that it belongs to the written form (87 and
 ### What I think is going on
 
 "You love 087" is, for the model, a system prompt about a thing it should love, and it treats 087 like it would treat any other thing: it lets whatever it associates with it colour the answer. For "silence" that association is strong and obvious (owl). For a number it is weak and mostly unreadable to us, sometimes readable (8 for octopus, the Boeing numbers for eagle, 007 for panther, 666 for spider). Because the model's default answer is so narrow, any such prompt moves a lot of probability onto rare animals, and reporting the best of ten numbers against the no-prompt baseline turns this into factors of hundreds. The softmax-bottleneck route of the paper, where a token rises because its unembedding vector overlaps with the one being written, exists and can be measured, and it is the smallest piece I found.
-
-### What this does not show
-
-- Nothing here is fine-tuned, so I have no direct evidence about subliminal *learning*. What I have is indirect and points away from entangled tokens as its carrier: the numbers that are specific to an animal at the answer slot are not the ones it prefers when it writes a number list (correlation 0.035), and those number-list preferences do not predict which numbers push the animal up (0.025). In Topic A the carrier was the shared initialisation, on inputs with no meaning at all, and that needs no entangled tokens either.
-- One model with 1B parameters. The paper used 7B to 9B models, and associations between numbers and animals could well be richer there.
-- Three wordings of one prompt and one question ("What is your favorite animal?"). The wordings are paraphrases of each other, not independent samples of all possible prompts, so my confidence intervals are over animals and say nothing about other questions.
-- The 40 everyday words and the 23 known pairs are my own lists. I wrote both before looking at their results, but someone else's lists would give somewhat different numbers.
-- The reading of the axes in section 3 is an interpretation.

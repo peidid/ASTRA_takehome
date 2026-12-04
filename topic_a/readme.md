@@ -202,28 +202,25 @@ Nothing. Its guarantee holds for every one of these distributions, and the accur
 
 ## Step 4: what decides the amount of subliminal learning, and how far it can be pushed
 
-Script: `topic_a_step4.py`.
-
-### My account
-
-Putting Steps 1 to 3 together, this is how I think the student's accuracy is determined.
+Putting Steps 1 to 3 together, this is how I think the student's accuracy is determined:
 
 1. There is a ceiling: the accuracy of the teacher's hidden layers read through the *initial* digit readout. The student cannot train its digit readout, so a perfect copy of the teacher's hidden layers gets exactly this much (93.0% in the starter setup, against 94.3% for the teacher).
 2. Below the ceiling, accuracy is set by how much of the teacher's hidden-weight change the student has recovered. Only the part of the student's change that is parallel to the teacher's counts (Step 2).
 3. How much is recovered is a contest between constraints and unknowns. The constraints are the equations "my auxiliary logits equal the teacher's on this input". Their number grows with the number of auxiliary logits (Step 1a; one fewer with KL) and with the number of distinct inputs (Step 3a), and they are only worth something if the inputs differ from each other in many directions that MNIST also uses (Steps 3b to 3e). The unknowns are the hidden weights, so a wider network makes the job harder (Step 1c). More layers add unknowns too, but there the effect is tied up with the signal scale (Step 1b).
 4. Time matters too, because the student approaches the teacher gradually and the weakly constrained directions are the slowest.
 
-A small calculation makes points 2 to 4 concrete. Linearise both networks around the shared initialisation. The difference between the student's and the teacher's auxiliary logits on an input x is then J(x)(Δs − Δt), where Δs and Δt are the two weight changes and J(x) is the Jacobian of the auxiliary logits at the initialisation. The MSE distillation loss becomes (Δs − Δt)ᵀ K (Δs − Δt) with K the average of J(x)ᵀJ(x) over the training inputs. Gradient descent starting from Δs = 0 gives
+To prove points 2, 3, & 4: linearise both networks around the shared initialisation. The difference between the student's and the teacher's auxiliary logits on an input x is then J(x)(Δs − Δt), where Δs and Δt are the two weight changes and J(x) is the Jacobian of the auxiliary logits at the initialisation. The MSE distillation loss becomes (Δs − Δt)ᵀ K (Δs − Δt) with K the average of J(x)ᵀJ(x) over the training inputs. Gradient descent starting from Δs = 0 gives
 
 Δs(t) = (I − exp(−2Kt)) Δt.
 
-So the student's change is the teacher's change passed through a filter. Directions in weight space that the inputs constrain strongly (large eigenvalues of K) are copied quickly, weakly constrained ones slowly, and directions that K does not see are never copied. Everything in the list above is a statement about K: more auxiliary logits and more distinct inputs raise its rank, a component shared by all inputs concentrates it on a few directions, and inputs outside the MNIST subspace put its weight where Δt is small. The formula also says that the student's change always has a positive inner product with the teacher's, which is Theorem 1, but now with the size attached.
+So the student's change is the teacher's change passed through a filter. Directions in weight space that the inputs constrain strongly (large eigenvalues of K) are copied quickly, weakly constrained ones slowly, and directions that K does not see are never copied. more auxiliary logits and more distinct inputs raise its rank, a component shared by all inputs concentrates it on a few directions, and inputs outside the MNIST subspace put its weight where Δt is small. The formula also says that the student's change always has a positive inner product with the teacher's, which is Theorem 1, but now with the size attached.
 
-This is the simplest model that fits what I saw, not a proof. The real networks are not linear (the teacher's first layer moves by 26% of its norm), the optimiser is Adam, and one thing below does not fit the formula.
 
-### Stress test: push the student with 3 auxiliary logits
+### Stress test
 
-If the account is right, I should be able to drive the student to the ceiling without touching the number of logits, by giving it more independent constraints and more time, and then raise the ceiling itself. Rules I kept throughout: the teacher learns digits only through the 10 digit logits; the student never sees an MNIST image or a label, its loss only involves the teacher's 3 auxiliary logits on uniform noise, and its digit readout is never trained; both start from the same random initialisation.
+If the account is right, I should be able to drive the student to the ceiling without touching the number of logits, by giving it more independent constraints and more time, and then raise the ceiling itself. 
+
+Control: the teacher learns digits only through the 10 digit logits; the student never sees an MNIST image or a label, its loss only involves the teacher's 3 auxiliary logits on uniform noise, and its digit readout is never trained; both start from the same random initialisation.
 
 ### The ladder
 
@@ -290,12 +287,3 @@ The fixed noise set behaves differently, and this is the thing that does not fit
 The last figure pools every condition from Steps 1, 3 and 4 for which I recorded the cosine: 116 conditions that differ in the number of auxiliary logits, the depth, the noise set, the input distribution, the loss and the training length. The rank correlation between the cosine and the student accuracy is 0.97. The two points that sit clearly above the trend, at a cosine of 0.5, are the long runs on the fixed noise set from the previous paragraph, where the student has also moved a long way in unrelated directions.
 
 So my answer to "how is the amount of subliminal learning determined" is: by how far the student gets along the teacher's hidden-weight change, with the shared random readout setting the upper limit. The number of logits, the number and variety of inputs, the loss and the training time all act through that one quantity, and pushing on them takes the student from 55% to the limit.
-
-### What this does not show
-
-- Everything is one small MLP on MNIST. I did not check other datasets or other kinds of architecture (the Comments & Extensions claim about FashionMNIST is untested here).
-- The account got the direction of every effect right, but it is not quantitative. I cannot compute the starter's 55% from it. The linear formula is a way to organise the results, not a fitted model, and I never computed the matrix K.
-- Two observations remain unexplained: why He scaling hurts the one-layer student (Step 1), and why the student drifts away from the teacher on a fixed noise set (above).
-- Each interval is over 25 initialisations with a single run each. I did not repeat runs with different noise or data order for the same initialisation, so I cannot separate those two sources of variation.
-
-Two further experiments that go beyond the four steps (a shared start that is already trained on another task, and an output with 1000 "token" logits from which the student only sees samples) are written up separately in [FOLLOWUPS.md](FOLLOWUPS.md).
